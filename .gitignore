@@ -1,0 +1,12 @@
+node_modules
+.next
+.data
+dist
+out
+coverage
+*.log
+.env
+.env.local
+.env*.local
+.DS_Store
+tsconfig.tsbuildinfo

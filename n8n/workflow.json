@@ -1,0 +1,133 @@
+{
+  "name": "Team Accountability and Follow up",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "weekday-morning",
+      "name": "Weekday morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [260, 220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "accountability-check",
+        "options": {}
+      },
+      "id": "manual-webhook",
+      "name": "Manual webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [260, 460],
+      "webhookId": "accountability-check"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.APP_BASE_URL || 'http://localhost:3000'}}/api/pipeline/run",
+        "options": {}
+      },
+      "id": "run-the-check",
+      "name": "Run the check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [620, 340]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.APP_BASE_URL || 'http://localhost:3000'}}/api/report",
+        "options": {}
+      },
+      "id": "fetch-report",
+      "name": "Fetch the weekly report",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 260]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{$env.APP_BASE_URL || 'http://localhost:3000'}}/api/reminders",
+        "options": {}
+      },
+      "id": "list-drafts",
+      "name": "List reminder drafts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 460]
+    },
+    {
+      "parameters": {
+        "content": "This workflow runs the check and collects the weekly report plus any drafts.\n\nIt does not post to Slack. A person approves each note in the app. Auto mode defaults to off, and a live Slack channel still waits for that click.",
+        "width": 360,
+        "height": 180
+      },
+      "id": "approval-note",
+      "name": "Approval stays in the app",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1180, 300]
+    }
+  ],
+  "connections": {
+    "Weekday morning": {
+      "main": [
+        [
+          {
+            "node": "Run the check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual webhook": {
+      "main": [
+        [
+          {
+            "node": "Run the check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the check": {
+      "main": [
+        [
+          {
+            "node": "Fetch the weekly report",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "List reminder drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b7e1c2a0-4f3d-4a1e-9c2b-teamaccountability",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

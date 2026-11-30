@@ -1,0 +1,151 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --paper: #efeae1;
+  --card: #fffcf7;
+  --ink: #1a2e32;
+  --tide: #14343a;
+  color-scheme: light;
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(rgba(20, 60, 64, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 60, 64, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-attachment: fixed;
+}
+
+::selection {
+  background: #d7ebe4;
+}
+
+:focus-visible {
+  outline: 2px solid #1f7a72;
+  outline-offset: 2px;
+}
+
+.press {
+  transition: transform 160ms var(--ease-out);
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+.lift {
+  transition: transform 180ms var(--ease-out);
+}
+
+.page-enter {
+  animation: rise 280ms var(--ease-out);
+}
+
+.stagger > * {
+  animation: rise 320ms var(--ease-out) both;
+}
+
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 70ms; }
+.stagger > *:nth-child(4) { animation-delay: 100ms; }
+.stagger > *:nth-child(5) { animation-delay: 130ms; }
+.stagger > *:nth-child(6) { animation-delay: 155ms; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.bar-fill {
+  transform-origin: left center;
+  transition: transform 240ms var(--ease-out);
+}
+
+.modal-shell {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(440px, calc(100% - 2rem));
+  z-index: 60;
+  transform-origin: center;
+  transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
+}
+
+.modal-shell[data-state="open"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.modal-shell[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.98);
+  transition-duration: 150ms;
+}
+
+@starting-style {
+  .modal-shell[data-state="open"] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.tooltip-card {
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+  transition: transform 125ms var(--ease-out), opacity 125ms var(--ease-out);
+}
+
+.tooltip-card[data-state="delayed-open"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.tooltip-card[data-state="instant-open"] {
+  opacity: 1;
+  transform: scale(1);
+  transition-duration: 0ms;
+}
+
+.tooltip-card[data-state="closed"] {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press:active,
+  .lift:hover {
+    transform: none;
+  }
+
+  .page-enter,
+  .stagger > *,
+  .bar-fill,
+  .modal-shell,
+  .tooltip-card {
+    animation: none;
+    transition: none;
+  }
+}
