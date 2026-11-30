@@ -23,11 +23,15 @@ export function ReminderDesk({
   slackLive,
   drafts,
   sent,
+  locked = false,
+  modeLocked = false,
 }: {
   auto: boolean;
   slackLive: boolean;
   drafts: Draft[];
   sent: Array<{ id: string; toName: string; body: string; channel: string; mocked: boolean }>;
+  locked?: boolean;
+  modeLocked?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
@@ -36,6 +40,7 @@ export function ReminderDesk({
   const settled = drafts.filter((draft) => draft.status !== "draft");
 
   async function act(id: string, action: "approve" | "dismiss") {
+    if (locked) return;
     setPending(id);
     const response = await fetch(`/api/reminders/${id}/${action}`, { method: "POST" });
     const data = (await response.json()) as { error?: string; mocked?: boolean };
@@ -47,6 +52,7 @@ export function ReminderDesk({
   }
 
   async function approveAll() {
+    if (locked) return;
     setPending("all");
     const response = await fetch("/api/reminders/approve-all", { method: "POST" });
     const data = (await response.json()) as { sent: number; failed: number };
@@ -64,7 +70,7 @@ export function ReminderDesk({
             <h2 className="font-display text-2xl">Delivery</h2>
             <p className="mt-1 text-sm text-muted">{slackLive ? "A live Slack channel is connected. Every send still needs a click." : "Slack is mocked. Approved notes appear in the channel below."}</p>
           </div>
-          <ModeToggle auto={auto} />
+          <ModeToggle auto={auto} locked={modeLocked} />
         </div>
       </section>
       {note ? (
@@ -74,7 +80,7 @@ export function ReminderDesk({
       ) : null}
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-2xl">Waiting for you</h2>
-        <Button variant="quiet" disabled={waiting.length === 0 || pending === "all"} onClick={approveAll}>
+        <Button variant="quiet" disabled={locked || waiting.length === 0 || pending === "all"} onClick={approveAll}>
           Approve all waiting
         </Button>
       </div>
@@ -96,10 +102,10 @@ export function ReminderDesk({
             </p>
             <p className="mt-3 text-sm leading-6 text-ink">{draft.body}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button disabled={pending === draft.id} onClick={() => act(draft.id, "approve")}>
+              <Button disabled={locked || pending === draft.id} onClick={() => act(draft.id, "approve")}>
                 Approve and send
               </Button>
-              <Button variant="quiet" disabled={pending === draft.id} onClick={() => act(draft.id, "dismiss")}>
+              <Button variant="quiet" disabled={locked || pending === draft.id} onClick={() => act(draft.id, "dismiss")}>
                 Dismiss
               </Button>
             </div>

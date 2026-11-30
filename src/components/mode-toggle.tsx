@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/dialog";
 
-export function ModeToggle({ auto }: { auto: boolean }) {
+export function ModeToggle({ auto, locked = false }: { auto: boolean; locked?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   async function save(next: boolean) {
+    if (locked) return;
     setBusy(true);
     await fetch("/api/settings", {
       method: "PUT",
@@ -25,10 +26,10 @@ export function ModeToggle({ auto }: { auto: boolean }) {
   return (
     <div>
       <div className="inline-flex rounded-full bg-[#f3efe6] p-1" role="group" aria-label="How reminders leave the app">
-        <button type="button" aria-pressed={!auto} disabled={busy} onClick={() => save(false)} className={`press min-h-10 rounded-full px-4 text-sm ${auto ? "text-ink" : "bg-tide-900 text-[#f4efe6]"}`}>
+        <button type="button" aria-pressed={!auto} disabled={busy || locked} onClick={() => save(false)} className={`press min-h-10 rounded-full px-4 text-sm disabled:opacity-60 ${auto ? "text-ink" : "bg-tide-900 text-[#f4efe6]"}`}>
           Approve
         </button>
-        <button type="button" aria-pressed={auto} disabled={busy} onClick={() => { if (!auto) setOpen(true); }} className={`press min-h-10 rounded-full px-4 text-sm ${auto ? "bg-tide-900 text-[#f4efe6]" : "text-ink"}`}>
+        <button type="button" aria-pressed={auto} disabled={busy || locked} onClick={() => { if (!auto) setOpen(true); }} className={`press min-h-10 rounded-full px-4 text-sm disabled:opacity-60 ${auto ? "bg-tide-900 text-[#f4efe6]" : "text-ink"}`}>
           Auto
         </button>
       </div>

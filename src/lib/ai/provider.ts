@@ -1,3 +1,4 @@
+import { fetchExternal } from "@/lib/fetch";
 import type { AiProviderName } from "@/lib/types";
 
 export type ProviderEnv = Record<string, string | undefined>;
@@ -37,7 +38,7 @@ export async function completeJson(prompt: string, env: ProviderEnv = process.en
 async function gemini(prompt: string, env: ProviderEnv): Promise<string> {
   const model = env.GEMINI_MODEL || "gemini-2.0-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
-  const response = await fetch(url, {
+  const response = await fetchExternal(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -56,7 +57,7 @@ async function gemini(prompt: string, env: ProviderEnv): Promise<string> {
 
 async function openaiCompatible(prompt: string, env: ProviderEnv, which: "groq" | "openai"): Promise<string> {
   const groq = which === "groq";
-  const response = await fetch(groq ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions", {
+  const response = await fetchExternal(groq ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "content-type": "application/json",

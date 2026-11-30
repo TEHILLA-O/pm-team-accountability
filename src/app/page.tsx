@@ -5,12 +5,14 @@ import { OnTimeRing } from "@/components/on-time-ring";
 import { RunCheck } from "@/components/run-check";
 import { AGENCY } from "@/lib/labels";
 import { headlineFor } from "@/lib/analysis/report";
+import { currentAccess } from "@/lib/session";
 import { teamView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-export default function TeamPage() {
-  const data = teamView();
+export default async function TeamPage() {
+  const data = await teamView();
+  const access = await currentAccess();
   const stats = [
     { label: "Promises", value: data.metrics.promises, icon: ListChecks, tone: "#1f7a72" },
     { label: "On time", value: data.metrics.kept, icon: CheckCircle2, tone: "#1f6b48" },
@@ -31,7 +33,7 @@ export default function TeamPage() {
             {AGENCY.lede} Leads hear about a date after {data.settings.escalationAfterDays} days. Today is {data.asOfLabel}.
           </p>
         </div>
-        <RunCheck />
+        <RunCheck locked={!access.canOperate} />
       </header>
 
       <section className="stagger grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Studio snapshot">
@@ -52,7 +54,7 @@ export default function TeamPage() {
       </section>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(260px,0.85fr)] lg:items-start">
-        <CommitmentList rows={data.rows} />
+        <CommitmentList rows={data.rows} locked={!access.canOperate} />
         <div className="space-y-4 lg:sticky lg:top-8">
           <section className="rounded-card bg-card p-5 shadow-card">
             <h2 className="font-display text-2xl">Kept on time</h2>

@@ -2,13 +2,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommitmentList } from "@/components/commitment-list";
 import { SEVERITY_LABEL } from "@/lib/labels";
+import { currentAccess } from "@/lib/session";
 import { personView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
 export default async function PersonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const view = personView(id);
+  const view = await personView(id);
+  const access = await currentAccess();
   if (!view) notFound();
   const { person } = view;
   const line =
@@ -57,7 +59,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           People who look to {person.firstName}: {view.reports.map((item) => item.name).join(", ")}
         </p>
       ) : null}
-      <CommitmentList rows={view.rows} showPerson={false} />
+      <CommitmentList rows={view.rows} showPerson={false} locked={!access.canOperate} />
       <section className="rounded-card bg-card p-5 shadow-card">
         <h2 className="font-display text-2xl">Blockers</h2>
         <ul className="mt-3 space-y-3">

@@ -1,10 +1,12 @@
 import { ReminderDesk } from "@/components/reminder-desk";
+import { currentAccess } from "@/lib/session";
 import { reminderView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-export default function RemindersPage() {
-  const data = reminderView();
+export default async function RemindersPage() {
+  const data = await reminderView();
+  const access = await currentAccess();
   return (
     <div className="space-y-5">
       <div>
@@ -14,7 +16,7 @@ export default function RemindersPage() {
           Notes are drafts. Approve mode is the default, so nothing is sent until you click. The tone stays supportive on purpose.
         </p>
       </div>
-      <ReminderDesk auto={data.settings.reminderAutoSend} slackLive={data.slackLive} drafts={data.drafts} sent={data.sent} />
+      <ReminderDesk auto={data.settings.reminderAutoSend} slackLive={data.slackLive} drafts={data.drafts} sent={data.sent} locked={!access.canOperate} modeLocked={!access.canAdmin} />
     </div>
   );
 }

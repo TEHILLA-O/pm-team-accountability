@@ -1,24 +1,19 @@
-import { z } from "zod";
 import { updateSettings } from "@/lib/actions";
+import { mutate, parseJson, readJson } from "@/lib/http";
+import { SettingsBody } from "@/lib/schemas";
 import { settingsView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const schema = z
-  .object({
-    escalationAfterDays: z.number().int().min(1).max(14).optional(),
-    reminderLeadDays: z.number().int().min(0).max(14).optional(),
-    reminderAutoSend: z.boolean().optional(),
-  })
-  .refine((value) => Object.keys(value).length > 0);
-
-export function GET() {
-  return Response.json(settingsView());
+export function GET(request: Request) {
+  return readJson(request, () => settingsView());
 }
 
-export async function PUT(request: Request) {
-  const parsed = schema.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return Response.json({ error: "Those settings are not valid." }, { status: 400 });
-  return Response.json({ settings: updateSettings(parsed.data) });
+export function PUT(request: Request) {
+  return mutate(request, "admin", "settings_update", async () => {
+    const body = await parseJson(request, SettingsBody);
+    const settings = await updateSettings(body);
+    return { status: 200, body: { settings } };
+  });
 }

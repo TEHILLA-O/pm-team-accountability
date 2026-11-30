@@ -1,10 +1,12 @@
 import { importClickUp } from "@/lib/actions";
+import { mutate } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST() {
-  const result = await importClickUp();
-  if (!result.ok) return Response.json(result, { status: 400 });
-  return Response.json(result);
+export function POST(request: Request) {
+  return mutate(request, "admin", "tracker_pull", async () => {
+    const result = await importClickUp();
+    return { status: result.ok ? 200 : 400, body: result };
+  });
 }

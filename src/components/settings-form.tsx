@@ -24,6 +24,7 @@ export function SettingsForm({
   trackerMode,
   trackerWarning,
   connections,
+  locked = false,
 }: {
   escalationAfterDays: number;
   reminderLeadDays: number;
@@ -31,6 +32,7 @@ export function SettingsForm({
   trackerMode: "mock" | "clickup";
   trackerWarning: string | null;
   connections: Connections;
+  locked?: boolean;
 }) {
   const router = useRouter();
   const [days, setDays] = useState(escalationAfterDays);
@@ -40,6 +42,7 @@ export function SettingsForm({
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
+    if (locked) return;
     setBusy(true);
     const response = await fetch("/api/settings", {
       method: "PUT",
@@ -52,6 +55,7 @@ export function SettingsForm({
   }
 
   async function pull() {
+    if (locked) return;
     setBusy(true);
     const response = await fetch("/api/tracker/pull", { method: "POST" });
     const data = (await response.json()) as { error?: string; count?: number };
@@ -61,6 +65,7 @@ export function SettingsForm({
   }
 
   async function reset() {
+    if (locked) return;
     setBusy(true);
     await fetch("/api/tracker/reset", { method: "POST" });
     setBusy(false);
@@ -84,6 +89,7 @@ export function SettingsForm({
                 min={1}
                 max={14}
                 value={days}
+                disabled={locked}
                 onChange={(event) => setDays(Number(event.target.value))}
                 className="min-h-11 w-24 rounded-full border border-line bg-white px-3"
               />
@@ -98,6 +104,7 @@ export function SettingsForm({
                 min={0}
                 max={14}
                 value={leadDays}
+                disabled={locked}
                 onChange={(event) => setLeadDays(Number(event.target.value))}
                 className="min-h-11 w-24 rounded-full border border-line bg-white px-3"
               />
@@ -105,7 +112,7 @@ export function SettingsForm({
             </span>
           </label>
           <div className="md:col-span-2">
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || locked}>
               Save rules
             </Button>
           </div>
@@ -113,7 +120,7 @@ export function SettingsForm({
         <div className="mt-6">
           <p className="text-sm font-medium">Sending</p>
           <div className="mt-2">
-            <ModeToggle auto={reminderAutoSend} />
+            <ModeToggle auto={reminderAutoSend} locked={locked} />
           </div>
         </div>
       </section>
@@ -132,10 +139,10 @@ export function SettingsForm({
         </p>
         {trackerWarning ? <p className="mt-2 text-sm text-late">{trackerWarning}</p> : null}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button onClick={pull} disabled={busy || !connections.clickup}>
+          <Button onClick={pull} disabled={locked || busy || !connections.clickup}>
             Pull from ClickUp
           </Button>
-          <Button variant="quiet" onClick={reset} disabled={busy}>
+          <Button variant="quiet" onClick={reset} disabled={locked || busy}>
             Return to demo data
           </Button>
         </div>

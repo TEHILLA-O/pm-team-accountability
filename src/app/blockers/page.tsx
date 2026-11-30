@@ -1,10 +1,12 @@
 import { BlockerBoard } from "@/components/blocker-board";
+import { currentAccess } from "@/lib/session";
 import { blockerBoard } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-export default function BlockersPage() {
-  const board = blockerBoard();
+export default async function BlockersPage() {
+  const board = await blockerBoard();
+  const access = await currentAccess();
   return (
     <div className="space-y-5">
       <div>
@@ -14,7 +16,7 @@ export default function BlockersPage() {
           A blocker is a request for help. After {board.threshold} days it moves to the lead column so someone with more leverage can step in.
         </p>
       </div>
-      <BlockerBoard columns={board.columns} cards={board.cards} />
+      <BlockerBoard columns={board.columns} cards={board.cards} locked={!access.canOperate} />
     </div>
   );
 }

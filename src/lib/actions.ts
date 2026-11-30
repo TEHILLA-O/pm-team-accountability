@@ -8,7 +8,7 @@ import { findPerson, getStore, resetDemo, saveStore, uid } from "@/lib/store";
 import type { BlockerSeverity, Commitment, Settings } from "@/lib/types";
 
 export async function approveDraft(id: string): Promise<{ ok: true; mocked: boolean; already?: boolean } | { ok: false; error: string }> {
-  const memory = getStore();
+  const memory = await getStore();
   const draft = memory.drafts.find((item) => item.id === id);
   if (!draft) return { ok: false, error: "Draft not found." };
   if (draft.status === "dismissed") return { ok: false, error: "That draft was dismissed." };
@@ -27,22 +27,22 @@ export async function approveDraft(id: string): Promise<{ ok: true; mocked: bool
     sentOn: memory.today,
     mocked: sent.mocked,
   });
-  saveStore();
+  await saveStore();
   return { ok: true, mocked: sent.mocked };
 }
 
-export function dismissDraft(id: string): { ok: true } | { ok: false; error: string } {
-  const memory = getStore();
+export async function dismissDraft(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const memory = await getStore();
   const draft = memory.drafts.find((item) => item.id === id);
   if (!draft) return { ok: false, error: "Draft not found." };
   if (draft.status === "sent") return { ok: false, error: "That note was already sent." };
   draft.status = "dismissed";
-  saveStore();
+  await saveStore();
   return { ok: true };
 }
 
 export async function approveAllDrafts(): Promise<{ sent: number; failed: number; error?: string }> {
-  const waiting = getStore().drafts.filter((draft) => draft.status === "draft");
+  const waiting = (await getStore()).drafts.filter((draft) => draft.status === "draft");
   let sent = 0;
   let failed = 0;
   let error: string | undefined;
@@ -57,8 +57,8 @@ export async function approveAllDrafts(): Promise<{ sent: number; failed: number
   return { sent, failed, error };
 }
 
-export function markKept(id: string): { ok: true } | { ok: false; error: string } {
-  const memory = getStore();
+export async function markKept(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const memory = await getStore();
   const commitment = memory.commitments.find((item) => item.id === id);
   if (!commitment) return { ok: false, error: "Promise not found." };
   commitment.status = "done";
@@ -67,28 +67,28 @@ export function markKept(id: string): { ok: true } | { ok: false; error: string 
     if (blocker.commitmentId === id && !blocker.resolvedOn) blocker.resolvedOn = memory.today;
   }
   memory.report = null;
-  saveStore();
+  await saveStore();
   return { ok: true };
 }
 
-export function reopenCommitment(id: string): { ok: true } | { ok: false; error: string } {
-  const memory = getStore();
+export async function reopenCommitment(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const memory = await getStore();
   const commitment = memory.commitments.find((item) => item.id === id);
   if (!commitment) return { ok: false, error: "Promise not found." };
   commitment.status = "open";
   delete commitment.completedOn;
   memory.report = null;
-  saveStore();
+  await saveStore();
   return { ok: true };
 }
 
-export function raiseBlocker(input: {
+export async function raiseBlocker(input: {
   commitmentId: string;
   summary: string;
   waitingOn: string;
   severity: BlockerSeverity;
-}): { ok: true; id: string } | { ok: false; error: string } {
-  const memory = getStore();
+}): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+  const memory = await getStore();
   const commitment = memory.commitments.find((item) => item.id === input.commitmentId);
   if (!commitment) return { ok: false, error: "Promise not found." };
   if (commitment.status === "done") return { ok: false, error: "That promise is already kept." };
@@ -107,28 +107,28 @@ export function raiseBlocker(input: {
   };
   memory.blockers.unshift(blocker);
   memory.report = null;
-  saveStore();
+  await saveStore();
   return { ok: true, id: blocker.id };
 }
 
-export function resolveBlocker(id: string): { ok: true } | { ok: false; error: string } {
-  const memory = getStore();
+export async function resolveBlocker(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const memory = await getStore();
   const blocker = memory.blockers.find((item) => item.id === id);
   if (!blocker) return { ok: false, error: "Blocker not found." };
   blocker.resolvedOn = memory.today;
   memory.report = null;
-  saveStore();
+  await saveStore();
   return { ok: true };
 }
 
 export async function importClickUp(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   const pulled = await pullClickUpTasks();
   if (!pulled.ok) {
-    getStore().trackerWarning = pulled.error;
-    saveStore();
+    (await getStore()).trackerWarning = pulled.error;
+    await saveStore();
     return pulled;
   }
-  const memory = getStore();
+  const memory = await getStore();
   let unassigned = memory.people.find((person) => person.id === "unassigned");
   if (!unassigned) {
     unassigned = {
@@ -172,17 +172,17 @@ export async function importClickUp(): Promise<{ ok: true; count: number } | { o
   memory.report = null;
   memory.trackerMode = "clickup";
   memory.trackerWarning = commitments.length === 0 ? "ClickUp returned an empty list." : null;
-  saveStore();
+  await saveStore();
   return { ok: true, count: commitments.length };
 }
 
-export function restoreDemo(): void {
-  resetDemo();
+export async function restoreDemo(): Promise<void> {
+  await resetDemo();
 }
 
 export async function saveReportEmail(): Promise<{ ok: true; mocked: boolean } | { ok: false; error: string }> {
-  const memory = getStore();
-  const report = currentReport();
+  const memory = await getStore();
+  const report = await currentReport();
   const lead = memory.people.find((person) => person.leadId === null) ?? memory.people[0];
   const subject = `Accountability notes, ${formatDay(report.weekStart)} to ${formatDay(report.weekEnd)}`;
   const body = reportPlainText(report);
@@ -196,13 +196,13 @@ export async function saveReportEmail(): Promise<{ ok: true; mocked: boolean } |
     createdOn: memory.today,
     mocked: result.mocked,
   });
-  saveStore();
+  await saveStore();
   return { ok: true, mocked: result.mocked };
 }
 
 export async function saveReportNotion(): Promise<{ ok: true; url: string; mocked: boolean } | { ok: false; error: string }> {
-  const memory = getStore();
-  const report = currentReport();
+  const memory = await getStore();
+  const report = await currentReport();
   const result = await publishNotion(report);
   if (!result.ok) return result;
   memory.notion.unshift({
@@ -212,13 +212,13 @@ export async function saveReportNotion(): Promise<{ ok: true; url: string; mocke
     createdOn: memory.today,
     mocked: result.mocked,
   });
-  saveStore();
+  await saveStore();
   return result;
 }
 
 export async function saveReportSheet(): Promise<{ ok: true; mocked: boolean } | { ok: false; error: string }> {
-  const memory = getStore();
-  const report = currentReport();
+  const memory = await getStore();
+  const report = await currentReport();
   const values = [
     report.weekEnd,
     String(Math.round(report.onTimeRate * 100)),
@@ -229,18 +229,18 @@ export async function saveReportSheet(): Promise<{ ok: true; mocked: boolean } |
   const result = await appendSheetRow(values);
   if (!result.ok) return result;
   memory.sheets.unshift({ id: uid("sheet"), createdOn: memory.today, values, mocked: result.mocked });
-  saveStore();
+  await saveStore();
   return result;
 }
 
-export function updateSettings(patch: Partial<Settings>): Settings {
-  const memory = getStore();
+export async function updateSettings(patch: Partial<Settings>): Promise<Settings> {
+  const memory = await getStore();
   memory.settings = {
     escalationAfterDays: patch.escalationAfterDays ?? memory.settings.escalationAfterDays,
     reminderLeadDays: patch.reminderLeadDays ?? memory.settings.reminderLeadDays,
     reminderAutoSend: patch.reminderAutoSend ?? memory.settings.reminderAutoSend,
   };
   memory.report = null;
-  saveStore();
+  await saveStore();
   return memory.settings;
 }

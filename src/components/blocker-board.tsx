@@ -23,14 +23,17 @@ type Card = {
 export function BlockerBoard({
   columns,
   cards,
+  locked = false,
 }: {
   columns: Array<{ id: Card["column"]; title: string; hint: string }>;
   cards: Card[];
+  locked?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
 
   async function resolve(id: string) {
+    if (locked) return;
     setPending(id);
     await fetch(`/api/blockers/${id}/resolve`, { method: "POST" });
     router.refresh();
@@ -64,7 +67,7 @@ export function BlockerBoard({
                     {SEVERITY_LABEL[card.severity]} · {card.age === 1 ? "1 day open" : `${card.age} days open`}
                   </p>
                   {!card.resolved ? (
-                    <Button variant="quiet" className="mt-3 min-h-9 whitespace-nowrap px-3 text-xs" disabled={pending === card.id} onClick={() => resolve(card.id)}>
+                    <Button variant="quiet" className="mt-3 min-h-9 whitespace-nowrap px-3 text-xs" disabled={locked || pending === card.id} onClick={() => resolve(card.id)}>
                       {pending === card.id ? "Saving" : "Mark resolved"}
                     </Button>
                   ) : null}
