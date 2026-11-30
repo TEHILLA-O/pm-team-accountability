@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
-export function ReportActions() {
+export function ReportActions({ canRefresh = false, canPublish = false }: { canRefresh?: boolean; canPublish?: boolean }) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -23,16 +23,16 @@ export function ReportActions() {
   return (
     <div>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy !== null} onClick={() => run("/api/report", "refresh", "Report refreshed.")}>
+        <Button disabled={!canRefresh || busy !== null} onClick={() => run("/api/report", "refresh", "Report refreshed.")}>
           {busy === "refresh" ? "Writing" : "Refresh the narrative"}
         </Button>
-        <Button variant="quiet" disabled={busy !== null} onClick={() => run("/api/report/email", "email", "Email draft saved.")}>
+        <Button variant="quiet" disabled={!canPublish || busy !== null} onClick={() => run("/api/report/email", "email", "Email draft saved.")}>
           Save email draft
         </Button>
-        <Button variant="quiet" disabled={busy !== null} onClick={() => run("/api/report/notion", "notion", "Published.")}>
+        <Button variant="quiet" disabled={!canPublish || busy !== null} onClick={() => run("/api/report/notion", "notion", "Published.")}>
           Publish to Notion
         </Button>
-        <Button variant="quiet" disabled={busy !== null} onClick={() => run("/api/report/sheet", "sheet", "Row added.")}>
+        <Button variant="quiet" disabled={!canPublish || busy !== null} onClick={() => run("/api/report/sheet", "sheet", "Row added.")}>
           Add a sheet row
         </Button>
       </div>

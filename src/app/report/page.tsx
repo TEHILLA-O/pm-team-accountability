@@ -1,11 +1,13 @@
 import { ReportActions } from "@/components/report-actions";
 import { formatDayWithYear } from "@/lib/dates";
+import { currentAccess } from "@/lib/session";
 import { reportView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-export default function ReportPage() {
-  const data = reportView();
+export default async function ReportPage() {
+  const data = await reportView();
+  const access = await currentAccess();
   const report = data.report;
   const provider =
     report.provider === "fallback" ? "Rule based" : report.provider === "gemini" ? "Gemini" : report.provider === "groq" ? "Groq" : "OpenAI";
@@ -32,7 +34,7 @@ export default function ReportPage() {
           </div>
         ))}
       </dl>
-      <ReportActions />
+      <ReportActions canRefresh={access.canOperate} canPublish={access.canAdmin} />
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-card bg-card p-5 shadow-card">
           <h2 className="font-display text-2xl">Worth a thank you</h2>

@@ -78,6 +78,19 @@ npm run typecheck
 npm run build
 ```
 
+## Production deploy checklist
+
+The demo runs with no environment variables. Turn on a piece only when you want it. Every account below has a free tier and does not ask for a card.
+
+1. Deploy the Next.js app on Vercel (the hobby plan is free). Leave every variable empty for the first deploy and confirm the studio still loads.
+2. Persistence: create a free Postgres database on [Neon](https://neon.tech) or [Supabase](https://supabase.com). Copy the connection string into `DATABASE_URL` (include `sslmode=require`). The app applies migrations on boot. You can also run `npm run db:migrate` and `npm run db:seed`. The seed fills an empty database and does not wipe one that already has rows.
+3. Auth: set `ADMIN_PASSWORD`. Optionally set `LEAD_PASSWORD` for a second role, and `AUTH_SECRET` as a long random string so the cookie secret is not the password. Sign in at `/login`. Without a password the screens stay read only.
+4. API key: set `API_KEY` for n8n, scripts, and the MCP endpoint. The browser uses the signed cookie instead, so the key never ships in the client bundle. Put the same value in n8n as `API_KEY`.
+5. CORS: set `CORS_ORIGINS` to a comma separated list of exact origins. Leave it empty to allow same origin only.
+6. Public URL: set `APP_BASE_URL` to the https URL of the deployment so Open Graph, robots, and the sitemap use it.
+7. Optional: `SENTRY_DSN` from a free Sentry project (server errors only). AI, ClickUp, Slack, Notion, Gmail, and Sheets stay mocked until their own variables are set.
+8. Confirm `GET /api/health` shows `postgres` and `protected` once the database and password are set.
+
 ## Environment variables
 
 All of these are optional. See `.env.example`.
@@ -102,7 +115,15 @@ All of these are optional. See `.env.example`.
 | `GOOGLE_SHEETS_ACCESS_TOKEN` | Append a metrics row. |
 | `GOOGLE_SHEETS_SPREADSHEET_ID` | Destination spreadsheet. |
 | `GOOGLE_SHEETS_RANGE` | Defaults to `Sheet1!A1`. |
-| `APP_BASE_URL` | Used by the n8n workflow, not by the app. |
+| `APP_BASE_URL` | Public URL for SEO, the sitemap, and the n8n workflow. |
+| `DATABASE_URL` | Postgres connection string. Neon or Supabase free tier. Unset uses the demo store. |
+| `DATABASE_SSL` | Set to `relax` only if the host certificate check fails. Leave unset otherwise. |
+| `ADMIN_PASSWORD` | Admin sign in. Settings, tracker pull, and publishing. |
+| `LEAD_PASSWORD` | Optional lead sign in. Can run the check and approve notes, not settings. |
+| `AUTH_SECRET` | Signs the session cookie. Falls back to the admin password when unset. |
+| `API_KEY` | Required on write routes and MCP for scripts. Browser writes use the cookie. |
+| `CORS_ORIGINS` | Comma separated allow list. Unset means same origin only. |
+| `SENTRY_DSN` | Optional server error reporting. Free Sentry project. |
 
 ## API
 
@@ -110,7 +131,9 @@ All of these are optional. See `.env.example`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Liveness. |
+| `GET` | `/api/health` | Which pieces are live and which are still demo. |
+| `POST` | `/api/auth/login` and `/api/auth/logout` | Password session. |
+| `GET` | `/api/audit` | Recent sensitive actions. Admin only. |
 | `GET` | `/api/team` | Team snapshot. |
 | `GET` | `/api/people` and `/api/people/:id` | Per person view. |
 | `GET` | `/api/commitments` | Promises with their current state. |
@@ -135,7 +158,7 @@ MCP tools: `list_commitments`, `run_deadline_check`, `list_blockers`, `list_remi
 
 Import [`n8n/workflow.json`](n8n/workflow.json). It runs at 08:00 on weekdays, and on a webhook path `accountability-check`. Both paths call `POST /api/pipeline/run`, then fetch the weekly report and the reminder drafts.
 
-The workflow does not post to Slack. Approval stays in the app. Set `APP_BASE_URL` in n8n to the running app.
+The workflow does not post to Slack. Approval stays in the app. Set `APP_BASE_URL` in n8n to the running app. When `API_KEY` is set on the app, set the same value in n8n. The check sends it. Without a password or an API key, the check is refused because the demo is read only.
 
 ## Case study
 
@@ -147,4 +170,4 @@ Approve mode stays on, so someone reads the wording before it can reach Slack. T
 
 ## Limits
 
-See [FAILURES.md](FAILURES.md). The short version: demo state is per server process, there is no login, and live Slack never sends without an approve click.
+See [FAILURES.md](FAILURES.md). The short version: with no database the demo still lives in one process, writes wait for a password or an API key, and live Slack never sends without an approve click.

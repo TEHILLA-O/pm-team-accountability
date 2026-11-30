@@ -1,11 +1,12 @@
 import { approveDraft } from "@/lib/actions";
+import { mutate, parseId } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const { id } = await context.params;
-  const result = await approveDraft(id);
-  if (!result.ok) return Response.json(result, { status: 400 });
-  return Response.json(result);
+export function POST(request: Request, context: { params: Promise<{ id: string }> }) {
+  return mutate(request, "lead", "reminder_approved", async () => {
+    const result = await approveDraft(parseId(await context.params));
+    return { status: result.ok ? 200 : 400, body: result };
+  });
 }

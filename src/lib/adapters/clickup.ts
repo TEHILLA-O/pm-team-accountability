@@ -1,3 +1,5 @@
+import { fetchExternal } from "@/lib/fetch";
+
 export type TrackerTask = {
   clickupTaskId: string;
   title: string;
@@ -39,10 +41,17 @@ export async function pullClickUpTasks(env: NodeJS.ProcessEnv = process.env): Pr
   if (!clickUpConfigured(env)) {
     return { ok: false, error: "ClickUp is not configured. The demo list is still in use." };
   }
-  const response = await fetch(`https://api.clickup.com/api/v2/list/${env.CLICKUP_LIST_ID}/task?include_closed=true&subtasks=true`, {
-    headers: { Authorization: env.CLICKUP_API_TOKEN ?? "" },
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetchExternal(`https://api.clickup.com/api/v2/list/${env.CLICKUP_LIST_ID}/task?include_closed=true&subtasks=true`, {
+      headers: { Authorization: env.CLICKUP_API_TOKEN ?? "" },
+      cache: "no-store",
+      idempotent: true,
+      retries: 2,
+    });
+  } catch {
+    return { ok: false, error: "ClickUp did not answer in time. Demo data is unchanged." };
+  }
   if (!response.ok) {
     return { ok: false, error: `ClickUp did not return tasks (${response.status}). Demo data is unchanged.` };
   }

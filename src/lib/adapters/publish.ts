@@ -1,3 +1,4 @@
+import { fetchExternal } from "@/lib/fetch";
 import type { WeeklyReport } from "@/lib/types";
 
 function reportText(report: WeeklyReport): string {
@@ -36,7 +37,9 @@ export async function publishNotion(
       type: "paragraph",
       paragraph: { rich_text: [{ type: "text", text: { content: line.slice(0, 1800) } }] },
     }));
-  const response = await fetch("https://api.notion.com/v1/pages", {
+  let response: Response;
+  try {
+    response = await fetchExternal("https://api.notion.com/v1/pages", {
     method: "POST",
     headers: {
       authorization: `Bearer ${env.NOTION_API_KEY}`,
@@ -48,7 +51,11 @@ export async function publishNotion(
       properties: { title: { title: [{ text: { content: title } }] } },
       children: paragraphs,
     }),
+    timeoutMs: 8000,
   });
+  } catch {
+    return { ok: false, error: "Notion did not answer in time." };
+  }
   if (!response.ok) return { ok: false, error: `Notion did not create the page (${response.status}).` };
   const payload = (await response.json()) as { url?: string };
   return { ok: true, url: payload.url ?? "https://www.notion.so", mocked: false };
@@ -69,14 +76,20 @@ export async function createGmailDraft(
   if (!gmailConfigured(env)) return { ok: true, mocked: true };
   const from = input.from || env.GMAIL_SENDER || "me";
   const raw = encodeRaw(`From: ${from}\r\nTo: ${input.to}\r\nSubject: ${input.subject}\r\n\r\n${input.body}`);
-  const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/drafts", {
+  let response: Response;
+  try {
+    response = await fetchExternal("https://gmail.googleapis.com/gmail/v1/users/me/drafts", {
     method: "POST",
     headers: {
       authorization: `Bearer ${env.GMAIL_ACCESS_TOKEN}`,
       "content-type": "application/json",
     },
     body: JSON.stringify({ message: { raw } }),
+    timeoutMs: 8000,
   });
+  } catch {
+    return { ok: false, error: "Gmail did not answer in time." };
+  }
   if (!response.ok) return { ok: false, error: `Gmail did not save the draft (${response.status}).` };
   return { ok: true, mocked: false };
 }
@@ -91,7 +104,9 @@ export async function appendSheetRow(
 ): Promise<{ ok: true; mocked: boolean } | { ok: false; error: string }> {
   if (!sheetsConfigured(env)) return { ok: true, mocked: true };
   const range = encodeURIComponent(env.GOOGLE_SHEETS_RANGE || "Sheet1!A1");
-  const response = await fetch(
+  let response: Response;
+  try {
+    response = await fetchExternal(
     `https://sheets.googleapis.com/v4/spreadsheets/${env.GOOGLE_SHEETS_SPREADSHEET_ID}/values/${range}:append?valueInputOption=USER_ENTERED`,
     {
       method: "POST",
@@ -100,8 +115,12 @@ export async function appendSheetRow(
         "content-type": "application/json",
       },
       body: JSON.stringify({ values: [values] }),
+      timeoutMs: 8000,
     },
   );
+  } catch {
+    return { ok: false, error: "Sheets did not answer in time." };
+  }
   if (!response.ok) return { ok: false, error: `Sheets did not append the row (${response.status}).` };
   return { ok: true, mocked: false };
 }

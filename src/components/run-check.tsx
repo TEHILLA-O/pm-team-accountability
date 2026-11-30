@@ -11,12 +11,13 @@ type Result = {
   warning?: string | null;
 };
 
-export function RunCheck() {
+export function RunCheck({ locked = false }: { locked?: boolean }) {
   const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function run() {
+    if (locked) return;
     setBusy(true);
     setNote(null);
     try {
@@ -47,7 +48,7 @@ export function RunCheck() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <Button onClick={run} disabled={busy}>
+      <Button onClick={run} disabled={busy || locked}>
         {busy ? "Checking" : "Run the check"}
       </Button>
       {note ? (

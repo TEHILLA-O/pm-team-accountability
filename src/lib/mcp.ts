@@ -1,10 +1,10 @@
 export type McpDeps = {
-  listCommitments: () => unknown;
+  listCommitments: () => unknown | Promise<unknown>;
   runCheck: () => Promise<unknown>;
-  listBlockers: () => unknown;
-  listDrafts: () => unknown;
-  weeklyReport: () => unknown;
-  personSummary: (personId: string) => unknown | null;
+  listBlockers: () => unknown | Promise<unknown>;
+  listDrafts: () => unknown | Promise<unknown>;
+  weeklyReport: () => unknown | Promise<unknown>;
+  personSummary: (personId: string) => unknown | null | Promise<unknown | null>;
   approveReminder: (id: string, confirm: boolean) => Promise<unknown>;
 };
 
@@ -90,14 +90,14 @@ export async function handleMcp(body: unknown, deps: McpDeps): Promise<{ status:
   const args = (params.arguments ?? {}) as Record<string, unknown>;
   try {
     let payload: unknown;
-    if (name === "list_commitments") payload = deps.listCommitments();
+    if (name === "list_commitments") payload = await deps.listCommitments();
     else if (name === "run_deadline_check") payload = await deps.runCheck();
-    else if (name === "list_blockers") payload = deps.listBlockers();
-    else if (name === "list_reminder_drafts") payload = deps.listDrafts();
-    else if (name === "weekly_report") payload = deps.weeklyReport();
+    else if (name === "list_blockers") payload = await deps.listBlockers();
+    else if (name === "list_reminder_drafts") payload = await deps.listDrafts();
+    else if (name === "weekly_report") payload = await deps.weeklyReport();
     else if (name === "person_summary") {
       const personId = String(args.personId ?? "");
-      payload = deps.personSummary(personId);
+      payload = await deps.personSummary(personId);
       if (!payload) {
         return {
           status: 200,

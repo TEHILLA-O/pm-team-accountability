@@ -3,8 +3,8 @@ import { peopleView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
-export default function PeoplePage() {
-  const people = peopleView();
+export default async function PeoplePage() {
+  const people = await peopleView();
   return (
     <div>
       <p className="text-xs uppercase tracking-[0.16em] text-tide-700">Per person</p>

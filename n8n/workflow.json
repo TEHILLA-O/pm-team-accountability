@@ -35,6 +35,15 @@
       "parameters": {
         "method": "POST",
         "url": "={{$env.APP_BASE_URL || 'http://localhost:3000'}}/api/pipeline/run",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-api-key",
+              "value": "={{$env.API_KEY || ''}}"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "run-the-check",
@@ -69,7 +78,7 @@
     },
     {
       "parameters": {
-        "content": "This workflow runs the check and collects the weekly report plus any drafts.\n\nIt does not post to Slack. A person approves each note in the app. Auto mode defaults to off, and a live Slack channel still waits for that click.",
+        "content": "This workflow runs the check and collects the weekly report plus any drafts.\n\nIt does not post to Slack. A person approves each note in the app. Auto mode defaults to off, and a live Slack channel still waits for that click.\n\nWhen the app has an API key, set the same API_KEY value in n8n. The check sends it.",
         "width": 360,
         "height": 180
       },

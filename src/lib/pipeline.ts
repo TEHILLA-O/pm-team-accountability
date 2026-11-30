@@ -28,7 +28,7 @@ function channelName(): string {
 }
 
 export async function runPipeline(): Promise<PipelineResult> {
-  const memory = getStore();
+  const memory = await getStore();
   const today = memory.today;
   const world = worldOf(memory);
   const snapshots = snapshotAll(world.commitments, world.blockers, today, memory.settings.reminderLeadDays);
@@ -121,7 +121,7 @@ export async function runPipeline(): Promise<PipelineResult> {
     memory.drafts.unshift(draft);
   }
 
-  saveStore();
+  await saveStore();
   return {
     asOf: today,
     pastDate: metrics.pastDate,
@@ -137,23 +137,23 @@ export async function runPipeline(): Promise<PipelineResult> {
   };
 }
 
-export function currentReport(): WeeklyReport {
-  const memory = getStore();
+export async function currentReport(options?: { persist?: boolean }): Promise<WeeklyReport> {
+  const memory = await getStore();
   if (!memory.report || memory.report.asOf !== memory.today) {
     memory.report = reportFromRules(worldOf(memory), memory.today, memory.settings);
-    saveStore();
+    if (options?.persist) await saveStore();
   }
   return memory.report;
 }
 
 export async function refreshReport(): Promise<WeeklyReport> {
-  const memory = getStore();
+  const memory = await getStore();
   const world = worldOf(memory);
   const facts = buildReportFacts(world, memory.today, memory.settings);
   const fallback = headlineFor(facts.onTimeRate, facts.pastDate);
   if (selectProvider() === "fallback") {
     memory.report = composeReport(facts, { headline: fallback }, "fallback", (_text, safe) => safe);
-    saveStore();
+    await saveStore();
     return memory.report;
   }
 
@@ -179,6 +179,6 @@ export async function refreshReport(): Promise<WeeklyReport> {
   } catch {
     memory.report = composeReport(facts, { headline: fallback }, "fallback", (_text, safe) => safe);
   }
-  saveStore();
+  await saveStore();
   return memory.report;
 }

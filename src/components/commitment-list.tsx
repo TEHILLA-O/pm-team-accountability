@@ -26,7 +26,7 @@ export type CommitmentItem = {
 
 const filters = ["All", "Past date", "Due soon", "Blocked", "Kept"] as const;
 
-export function CommitmentList({ rows, showPerson = true }: { rows: CommitmentItem[]; showPerson?: boolean }) {
+export function CommitmentList({ rows, showPerson = true, locked = false }: { rows: CommitmentItem[]; showPerson?: boolean; locked?: boolean }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof filters)[number]>("All");
@@ -46,6 +46,7 @@ export function CommitmentList({ rows, showPerson = true }: { rows: CommitmentIt
   }, [rows, query, filter]);
 
   async function toggle(row: CommitmentItem) {
+    if (locked) return;
     setPending(row.id);
     await fetch(row.done ? `/api/commitments/${row.id}/reopen` : `/api/commitments/${row.id}/kept`, { method: "POST" });
     router.refresh();
@@ -92,7 +93,7 @@ export function CommitmentList({ rows, showPerson = true }: { rows: CommitmentIt
               role="checkbox"
               aria-checked={row.done}
               aria-label={row.done ? `Reopen ${row.title}` : `Mark ${row.title} as kept`}
-              disabled={pending === row.id}
+              disabled={locked || pending === row.id}
               onClick={() => toggle(row)}
               className="press mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md border border-line bg-white text-good"
             >
@@ -120,7 +121,7 @@ export function CommitmentList({ rows, showPerson = true }: { rows: CommitmentIt
                   <StatusPill tone={row.state}>{row.stateLabel}</StatusPill>
                   {row.blocked ? <StatusPill tone="blocked">Blocked</StatusPill> : null}
                   {!row.done ? (
-                    <button type="button" className="press min-h-10 rounded-full px-2 text-sm text-tide-700" onClick={() => setBlockerFor(row)}>
+                    <button type="button" className="press min-h-10 rounded-full px-2 text-sm text-tide-700 disabled:opacity-60" disabled={locked} onClick={() => setBlockerFor(row)}>
                       Add blocker
                     </button>
                   ) : null}

@@ -7,7 +7,7 @@ import { selectProvider } from "@/lib/ai/provider";
 import { currentReport } from "@/lib/pipeline";
 import { duePhrase, formatDay } from "@/lib/dates";
 import { STATE_LABEL } from "@/lib/labels";
-import { getStore, worldOf } from "@/lib/store";
+import { getStore, worldOf, type Memory } from "@/lib/store";
 import type { DeadlineState } from "@/lib/types";
 
 export type CommitmentRow = {
@@ -31,8 +31,7 @@ export type CommitmentRow = {
   done: boolean;
 };
 
-function rowsFor(personId?: string): CommitmentRow[] {
-  const memory = getStore();
+function rowsFor(memory: Memory, personId?: string): CommitmentRow[] {
   const snapshots = snapshotAll(memory.commitments, memory.blockers, memory.today, memory.settings.reminderLeadDays);
   const byId = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot]));
   return memory.commitments
@@ -76,8 +75,8 @@ function rowsFor(personId?: string): CommitmentRow[] {
     });
 }
 
-export function teamView() {
-  const memory = getStore();
+export async function teamView() {
+  const memory = await getStore();
   const world = worldOf(memory);
   const snapshots = snapshotAll(world.commitments, world.blockers, memory.today, memory.settings.reminderLeadDays);
   const metrics = deadlineMetrics(world.commitments, snapshots, world.blockers);
@@ -96,15 +95,15 @@ export function teamView() {
       draftsWaiting: draftsWaiting.length,
       escalations: draftsWaiting.filter((draft) => draft.kind === "escalation").length,
     },
-    rows: rowsFor(),
+    rows: rowsFor(memory),
     load: loadByPerson(world, memory.today, memory.settings),
     projects: projectRollup(world, memory.today, memory.settings),
   };
 }
 
-export function peopleView() {
-  const memory = getStore();
-  const rows = rowsFor();
+export async function peopleView() {
+  const memory = await getStore();
+  const rows = rowsFor(memory);
   return memory.people
     .filter((person) => person.id !== "unassigned")
     .map((person) => {
@@ -128,13 +127,13 @@ export function peopleView() {
     });
 }
 
-export function personView(id: string) {
-  const memory = getStore();
+export async function personView(id: string) {
+  const memory = await getStore();
   const person = memory.people.find((item) => item.id === id);
   if (!person) return null;
   const lead = person.leadId ? memory.people.find((item) => item.id === person.leadId) : undefined;
   const reports = memory.people.filter((item) => item.leadId === person.id);
-  const rows = rowsFor(id);
+  const rows = rowsFor(memory, id);
   const kept = rows.filter((row) => row.state === "kept").length;
   const closedLate = rows.filter((row) => row.state === "kept_late").length;
   const pastDate = rows.filter((row) => row.state === "overdue").length;
@@ -163,8 +162,8 @@ export function personView(id: string) {
   };
 }
 
-export function blockerBoard() {
-  const memory = getStore();
+export async function blockerBoard() {
+  const memory = await getStore();
   const threshold = memory.settings.escalationAfterDays;
   const cards = memory.blockers
     .map((blocker) => {
@@ -208,8 +207,8 @@ export function blockerBoard() {
   };
 }
 
-export function reminderView() {
-  const memory = getStore();
+export async function reminderView() {
+  const memory = await getStore();
   const decorate = (id: string) => memory.people.find((person) => person.id === id);
   const drafts = memory.drafts.map((draft) => ({
     ...draft,
@@ -226,10 +225,10 @@ export function reminderView() {
   };
 }
 
-export function reportView() {
-  const memory = getStore();
+export async function reportView() {
+  const memory = await getStore();
   return {
-    report: currentReport(),
+    report: await currentReport(),
     emails: memory.emails.slice(0, 3),
     notion: memory.notion.slice(0, 3),
     sheets: memory.sheets.slice(0, 3),
@@ -237,8 +236,8 @@ export function reportView() {
   };
 }
 
-export function settingsView() {
-  const memory = getStore();
+export async function settingsView() {
+  const memory = await getStore();
   return {
     settings: memory.settings,
     trackerMode: memory.trackerMode,
@@ -263,6 +262,9 @@ export function catalog() {
     mode: "demo",
     endpoints: [
       { method: "GET", path: "/api/health" },
+      { method: "POST", path: "/api/auth/login" },
+      { method: "POST", path: "/api/auth/logout" },
+      { method: "GET", path: "/api/audit" },
       { method: "GET", path: "/api/team" },
       { method: "GET", path: "/api/people" },
       { method: "GET", path: "/api/people/:id" },
