@@ -50,10 +50,10 @@ export async function pullClickUpTasks(env: NodeJS.ProcessEnv = process.env): Pr
       retries: 2,
     });
   } catch {
-    return { ok: false, error: "ClickUp did not answer in time. Demo data is unchanged." };
+    return { ok: false, error: "ClickUp did not answer in time. Sample data is unchanged." };
   }
   if (!response.ok) {
-    return { ok: false, error: `ClickUp did not return tasks (${response.status}). Demo data is unchanged.` };
+    return { ok: false, error: `ClickUp did not return tasks (${response.status}). Sample data is unchanged.` };
   }
   const payload = (await response.json()) as { tasks?: ClickUpTask[] };
   return { ok: true, tasks: (payload.tasks ?? []).map(mapClickUpTask) };

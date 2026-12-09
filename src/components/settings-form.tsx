@@ -143,7 +143,7 @@ export function SettingsForm({
             Pull from ClickUp
           </Button>
           <Button variant="quiet" onClick={reset} disabled={locked || busy}>
-            Return to demo data
+            Return to sample data
           </Button>
         </div>
       </section>
