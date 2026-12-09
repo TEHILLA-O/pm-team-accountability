@@ -21,7 +21,7 @@ export default async function LoginPage() {
           <LoginForm />
         </>
       ) : (
-        <p className="mt-3 text-sm leading-6 text-muted">This demo is read only. Set an admin password before changes are kept.</p>
+        <p className="mt-3 text-sm leading-6 text-muted">This site is read only. Set an admin password before changes are kept.</p>
       )}
     </div>
   );

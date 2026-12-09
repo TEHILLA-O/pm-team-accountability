@@ -13,7 +13,7 @@ export type WriteDecision =
   | { ok: true; actor: string; role: Role | "api" }
   | { ok: false; status: number; error: string };
 
-const READ_ONLY = "This demo is read only. Set an admin password before changes are kept.";
+const READ_ONLY = "This site is read only. Set an admin password before changes are kept.";
 const SIGN_IN = "Sign in to record changes.";
 
 export function describeAccess(env: EnvMap, session: Session | null): Access {

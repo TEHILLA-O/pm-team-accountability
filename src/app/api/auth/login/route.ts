@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     if (gate instanceof Response) return gate;
     const body = await parseJson(request, LoginBody);
     if (!process.env.ADMIN_PASSWORD && !process.env.LEAD_PASSWORD) {
-      return jsonError(400, "This demo has no password yet.");
+      return jsonError(400, "This site has no password yet.");
     }
     const role = passwordRole(body.password, process.env);
     const ip = clientIp(request);

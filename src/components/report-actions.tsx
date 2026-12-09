@@ -16,7 +16,7 @@ export function ReportActions({ canRefresh = false, canPublish = false }: { canR
     setBusy(null);
     if (!response.ok) setNote(data.error ?? "That did not save.");
     else if (data.url) setNote(data.mocked ? "A mock Notion page is ready." : "Published to Notion.");
-    else setNote(data.mocked ? `${success} Saved in the demo.` : success);
+    else setNote(data.mocked ? `${success} Saved in the sample log.` : success);
     router.refresh();
   }
 
